@@ -116,6 +116,12 @@ func resourceEBSVolume() *schema.Resource {
 				Computed:     true,
 				ValidateFunc: validation.IntBetween(125, 1000),
 			},
+			"volume_initialization_rate": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.IntBetween(100, 300),
+			},
 			names.AttrType: {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -165,6 +171,14 @@ func resourceEBSVolumeCreate(ctx context.Context, d *schema.ResourceData, meta a
 
 	if value, ok := d.GetOk(names.AttrThroughput); ok {
 		input.Throughput = aws.Int32(int32(value.(int)))
+	}
+
+	if value, ok := d.GetOk("volume_initialization_rate"); ok {
+		if input.SnapshotId != nil {
+			input.VolumeInitializationRate = aws.Int32(int32(value.(int)))
+		} else {
+			return sdkdiag.AppendErrorf(diags, "'volume_initialization_rate' can only be set when 'snapshot_id' is set")
+		}
 	}
 
 	if value, ok := d.GetOk(names.AttrType); ok {
